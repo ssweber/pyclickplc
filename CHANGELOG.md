@@ -15,7 +15,7 @@
 
 ### Fixed
 
-- `validate_initial_value` now rejects a Text initial value that is a line feed or the control character 1Ah, which 0.12.0 accepted, because CLICK cannot open a project that holds one. `format_csv` and `write_csv` now raise `ValueError` for these and for a carriage return. CLICK's nickname import refuses a row with a carriage return.
+- `validate_initial_value` now rejects a Text initial value that is a line feed or the control character 1Ah, because CLICK cannot open a project that holds one. `format_csv` and `write_csv` now raise `ValueError` for these and for a carriage return, because CLICK's nickname import refuses its row. 0.12.0 accepted all three.
 - `read_csv` now reads a CLICK export whose Text initial value is a line feed or a carriage return. 0.12.0 raised `ValueError` for it.
 
 ## 0.12.0 - 2026-11-25
