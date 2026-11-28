@@ -11,11 +11,11 @@
 
 ### Added
 
-- `initial_value_warning` returns a warning for a Text initial value that a CLICK PLC may not load as written. For example, the PLC loads `€` as the byte 0xAC (`¬`). If a control character comes through CLICK's nickname import, the PLC starts the address blank. `validate_initial_value` still accepts these values.
+- `initial_value_warning` returns a warning for a Text initial value that a CLICK PLC may not load as written. For example, the PLC loads `€` as the byte 0xAC (`¬`). It also warns about a control character, which CLICK's nickname import drops, and a carriage return, whose row the import refuses. `validate_initial_value` still accepts these values.
 
 ### Fixed
 
-- `validate_initial_value` now rejects a Text initial value that is a line feed, a carriage return or the control character 1Ah, and `format_csv` and `write_csv` raise `ValueError` for one. 0.12.0 accepted these values. CLICK cannot open a project that holds a line feed or 1Ah, and its nickname import refuses a row that holds a carriage return.
+- `validate_initial_value` now rejects a Text initial value that is a line feed or the control character 1Ah, because CLICK cannot open a project that holds one. `format_csv` and `write_csv` raise `ValueError` for these and for a carriage return, whose row CLICK's nickname import refuses. 0.12.0 accepted all three.
 - `read_csv` now reads a CLICK export whose Text initial value is a line feed or a carriage return. 0.12.0 raised `ValueError` for it.
 
 ## 0.12.0 - 2026-11-25

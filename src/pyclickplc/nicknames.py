@@ -65,8 +65,10 @@ _UNWRITABLE_INITIAL_VALUES = {
     "\x1a": "is the control character 1Ah. CLICK cannot open a project that holds it",
 }
 
-# One CSV row: cells up to a line end that is not inside quotes.
-_CSV_ROW = re.compile(r'(?:"(?:[^"]|"")*"|[^"\n])*(?:\n|\Z)')
+# One CSV row: cells up to a line end that is not inside quotes. The quantifiers are
+# possessive. Without that, a row with an unclosed quote makes the match fail only after a
+# time that doubles with each "" in the rest of the file.
+_CSV_ROW = re.compile(r'(?:"(?:[^"]|"")*+"|[^"\n])*+(?:\n|\Z)')
 
 
 def _requote_click_raw_txt(text: str) -> str:
@@ -363,8 +365,7 @@ def read_csv(
     Nickname, Address Comment and a Text initial value are kept as written,
     spaces included. A Text initial value may be quoted or unquoted. CLICK exports it
     without quotes, even when it is a comma, a double quote, a line feed or a
-    carriage return. ``read_csv``
-    reads such a value correctly. Retentive is on for ``Yes``,
+    carriage return. ``read_csv`` reads such a value correctly. Retentive is on for ``Yes``,
     ``True`` or ``1`` in any case, and off for anything else. Blank rows are
     skipped. If a nickname repeats, the read does not fail and ``.addr`` still
     works, but every ``.tag`` lookup raises ``ValueError``.
@@ -493,7 +494,8 @@ def _format_csv(
         check_encodable(record, "Nickname", record.nickname)
         check_encodable(record, "Address Comment", record.comment)
         check_encodable(record, "Initial Value", record.initial_value)
-        # validate_initial_value rejects the same three characters as a Text initial value.
+        # validate_initial_value rejects a line feed and 1Ah as a Text initial value. It accepts
+        # a carriage return, which a PLC loads as written. But CLICK's import refuses the row.
         if reason := _UNWRITABLE_INITIAL_VALUES.get(record.initial_value):
             raise ValueError(
                 f"{record.display_address} Initial Value {record.initial_value!r} {reason}. "
@@ -546,8 +548,8 @@ def format_csv(records: Mapping[int, AddressRecord] | Iterable[AddressRecord]) -
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have, or a Text initial value that CLICK cannot use. The
-            message names the address.
+            that cp1252 does not have, or an initial value is a line feed, a carriage
+            return or the control character 1Ah. The message names the address.
     """
     return _format_csv(records)[0]
 
@@ -575,8 +577,9 @@ def write_csv(
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have, or a Text initial value that CLICK cannot use. The
-            message names the address, and the function writes no file.
+            that cp1252 does not have, or an initial value is a line feed, a carriage
+            return or the control character 1Ah. The message names the address, and
+            the function writes no file.
 
     Returns:
         Number of rows written.

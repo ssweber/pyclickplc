@@ -1,5 +1,7 @@
 """Tests for pyclickplc.nicknames — CSV read/write for address data."""
 
+import contextlib
+import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -987,6 +989,20 @@ class TestClickExports:
         txt = records[get_addr_key("TXT", 1)]
         assert (txt.initial_value, txt.comment) == (char, "c1\r\nc2")
         assert records[get_addr_key("DS", 1)].nickname == "b"
+
+    def test_an_unclosed_quote_does_not_stall_the_read(self, tmp_path):
+        """Each "" after the unclosed quote used to double the time read_csv took."""
+        path = tmp_path / "n.csv"
+        rows = "".join(f'DS{i},INT,"N",0,No,""\r\n' for i in range(2, 26))
+        path.write_bytes(
+            b"Address,Data Type,Nickname,Initial Value,Retentive,Address Comment\r\n"
+            + b'DS1,INT,"oops,0,No,""\r\n'
+            + rows.encode()
+        )
+        start = time.perf_counter()
+        with contextlib.suppress(ValueError):
+            read_csv(path)
+        assert time.perf_counter() - start < 1
 
     def test_leaves_a_comment_line_that_looks_like_a_row(self, tmp_path):
         """A line inside a quoted comment is not the start of a row."""

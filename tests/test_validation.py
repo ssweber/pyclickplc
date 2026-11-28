@@ -559,7 +559,8 @@ class TestValidateInitialValue:
                 written = False
             if validate_initial_value(char, DataType.TXT)[0] != written:
                 disagreements.append(char)
-        assert disagreements == []
+        # A PLC loads a carriage return as written, but CLICK's import refuses its row.
+        assert disagreements == ["\r"]
 
 
 # ==============================================================================
@@ -660,7 +661,6 @@ class TestInitialValueWarning:
         ("char", "error"),
         [
             ("\n", "Cannot be a line feed. CLICK cannot open a project that holds one."),
-            ("\r", "Cannot be a carriage return. CLICK's import refuses the row."),
             (
                 "\x1a",
                 "Cannot be the control character 1Ah. CLICK cannot open a project that holds it.",
@@ -670,7 +670,7 @@ class TestInitialValueWarning:
     def test_validate_initial_value_rejects_what_click_cannot_use(self, char, error):
         assert validate_initial_value(char, DataType.TXT) == (False, error)
 
-    @pytest.mark.parametrize("char", ["\x01", "\x0b", "\x1b", "\x1f"])
+    @pytest.mark.parametrize("char", ["\x01", "\x0b", "\r", "\x1b", "\x1f"])
     def test_validate_initial_value_accepts_another_control_character(self, char):
         assert validate_initial_value(char, DataType.TXT) == (True, "")
 
@@ -680,13 +680,17 @@ class TestInitialValueWarning:
         with pytest.raises(ValueError, match="TXT1 Initial Value .* Remove it"):
             format_csv([record])
 
+    def test_a_carriage_return_warns_that_the_import_refuses_it(self):
+        warning = initial_value_warning("\r", DataType.TXT)
+        assert warning.startswith("CLICK's nickname import refuses the row")
+
     def test_the_warned_characters_of_the_table(self):
         table = bytes(range(256)).decode(CSV_ENCODING)
         warned = [c for c in table if initial_value_warning(c, DataType.TXT)]
         above_ff = [c for c in warned if ord(c) > 0xFF]
         controls = [c for c in warned if ord(c) < 0x20]
         assert len(above_ff) == 27
-        assert len(controls) == 28
+        assert len(controls) == 29
         assert set(warned) == set(above_ff) | set(controls)
 
     @pytest.mark.parametrize("data_type", [DataType.INT, DataType.HEX, DataType.BIT])
