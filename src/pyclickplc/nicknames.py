@@ -46,32 +46,59 @@ __all__ = [
 # CSV column names (matching CLICK software export format)
 CSV_COLUMNS = ["Address", "Data Type", "Nickname", "Initial Value", "Retentive", "Address Comment"]
 
-# CLICK exports a Text initial value without quotes, even when the value is a comma or a
-# double quote. A row like that does not parse as CSV. A Text value is one character, and it
-# sits between the quoted Nickname cell and the Retentive cell (Yes or No). This pattern finds
-# such a row by that position, and _requote_click_raw_txt puts the character in quotes.
+# CLICK exports a Text initial value without quotes, even when the value is a comma, a
+# double quote, a line feed or a carriage return. A row like that does not parse as CSV. A
+# Text value is one character, and it sits between the quoted Nickname cell and the Retentive
+# cell (Yes or No). This pattern finds such a row by that position, at the start of a row. The
+# quoted Address Comment may hold line breaks.
 _CLICK_RAW_TXT_ROW = re.compile(
-    r'^(?P<head>[^,\r\n]+,(?:TEXT|TXT),"(?:[^"\r\n]|"")*",)'
-    r'(?P<char>[,"])'
-    r'(?P<tail>,(?:Yes|No),"(?:[^"\r\n]|"")*")(?=\r?$)',
-    re.MULTILINE | re.IGNORECASE,
+    r'(?P<head>[^,\r\n]+,(?:TEXT|TXT),"(?:[^"\r\n]|"")*",)'
+    r'(?P<char>[,"\r\n])'
+    r'(?P<tail>,(?:Yes|No),"(?:[^"]|"")*")(?=\r?\n|\Z)',
+    re.IGNORECASE,
 )
+
+# The initial values that format_csv refuses, and why.
+_UNWRITABLE_INITIAL_VALUES = {
+    "\n": "is a line feed. CLICK cannot open a project that holds one",
+    "\r": "is a carriage return. CLICK's nickname import refuses a row that holds one",
+    "\x1a": "is the control character 1Ah. CLICK cannot open a project that holds it",
+}
+
+# One CSV row: cells up to a line end that is not inside quotes. The quantifiers are
+# possessive. Without that, a row with an unclosed quote makes the match fail only after a
+# time that doubles with each "" in the rest of the file.
+_CSV_ROW = re.compile(r'(?:"(?:[^"]|"")*+"|[^"\n])*+(?:\n|\Z)')
 
 
 def _requote_click_raw_txt(text: str) -> str:
     """Return *text* with quotes around each Text initial value that CLICK left unquoted.
 
-    Only a value that is a comma or a double quote is changed. If the first line of *text* is
-    not CLICK's header, return *text* unchanged.
+    Only a value that is a comma, a double quote, a line feed or a carriage return is
+    changed. A line inside a quoted cell is not the start of a row, so it is never changed.
+    If the first line of *text* is not CLICK's header, return *text* unchanged.
     """
     if text.split("\n", 1)[0].rstrip("\r") != ",".join(CSV_COLUMNS):
         return text
 
-    def requote(match: re.Match[str]) -> str:
-        char = match["char"].replace('"', '""')
-        return f'{match["head"]}"{char}"{match["tail"]}'
-
-    return _CLICK_RAW_TXT_ROW.sub(requote, text)
+    pieces = []
+    pos = 0
+    while pos < len(text):
+        if match := _CLICK_RAW_TXT_ROW.match(text, pos):
+            char = match["char"].replace('"', '""')
+            pieces.append(f'{match["head"]}"{char}"{match["tail"]}')
+            end = match.end()
+        elif (row := _CSV_ROW.match(text, pos)) and row.end() > pos:
+            end = row.end()
+            pieces.append(text[pos:end])
+        else:
+            # A row with an unclosed quote. Pass the rest of the line on, and let the csv
+            # module report it.
+            newline = text.find("\n", pos)
+            end = len(text) if newline < 0 else newline + 1
+            pieces.append(text[pos:end])
+        pos = end
+    return "".join(pieces)
 
 
 # Data type string to code mapping
@@ -337,8 +364,8 @@ def read_csv(
 
     Nickname, Address Comment and a Text initial value are kept as written,
     spaces included. A Text initial value may be quoted or unquoted. CLICK exports it
-    without quotes, even when it is a comma or a double quote. ``read_csv``
-    reads such a value correctly. Retentive is on for ``Yes``,
+    without quotes, even when it is a comma, a double quote, a line feed or a
+    carriage return. ``read_csv`` reads such a value correctly. Retentive is on for ``Yes``,
     ``True`` or ``1`` in any case, and off for anything else. Blank rows are
     skipped. If a nickname repeats, the read does not fail and ``.addr`` still
     works, but every ``.tag`` lookup raises ``ValueError``.
@@ -467,11 +494,12 @@ def _format_csv(
         check_encodable(record, "Nickname", record.nickname)
         check_encodable(record, "Address Comment", record.comment)
         check_encodable(record, "Initial Value", record.initial_value)
-        if record.initial_value in ("\n", "\r"):
+        # validate_initial_value rejects a line feed and 1Ah as a Text initial value. It accepts
+        # a carriage return, which a PLC loads as written. But CLICK's import refuses the row.
+        if reason := _UNWRITABLE_INITIAL_VALUES.get(record.initial_value):
             raise ValueError(
-                f"{record.display_address} Initial Value {record.initial_value!r} is a line "
-                "break. CLICK's nickname import refuses a row that holds one. Remove the "
-                "line break."
+                f"{record.display_address} Initial Value {record.initial_value!r} {reason}. "
+                "Remove it."
             )
         # An empty initial value is written as 0 for a numeric type and as an empty cell for
         # Text. CLICK's export does the same.
@@ -520,8 +548,8 @@ def format_csv(records: Mapping[int, AddressRecord] | Iterable[AddressRecord]) -
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have, or an initial value is a line break. The
-            message names the address.
+            that cp1252 does not have, or an initial value is a line feed, a carriage
+            return or the control character 1Ah. The message names the address.
     """
     return _format_csv(records)[0]
 
@@ -549,8 +577,9 @@ def write_csv(
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have, or an initial value is a line break. The
-            message names the address, and the function writes no file.
+            that cp1252 does not have, or an initial value is a line feed, a carriage
+            return or the control character 1Ah. The message names the address, and
+            the function writes no file.
 
     Returns:
         Number of rows written.

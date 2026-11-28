@@ -124,9 +124,12 @@ It is float32's largest finite value, rounded to eight digits.
 
 _EDGE_WHITESPACE_ERROR = "Cannot start or end with a space"
 
-# CLICK's nickname import refuses a row whose Text initial value is a line feed or a carriage
-# return. The raw character splits the row in two.
-_LINE_BREAK_ERROR = "Cannot be a line break. CLICK's import refuses the row."
+# The Text initial values that validate_initial_value rejects, and why. CLICK was observed
+# failing to open a saved project with a line feed or 1Ah written into it.
+_TXT_INITIAL_VALUE_ERRORS = {
+    "\n": "Cannot be a line feed. CLICK cannot open a project that holds one.",
+    "\x1a": "Cannot be the control character 1Ah. CLICK cannot open a project that holds it.",
+}
 
 # The types whose initial value is parsed with Python's int() or float(). Those functions
 # accept forms that CLICK refuses, such as 1_000, so validate_initial_value checks these
@@ -311,9 +314,10 @@ def validate_initial_value(
     A Text value may be any one character that cp1252 has, such as ``é`` or ``€``.
     ``validate_nickname`` and ``validate_comment`` use the same rule.
     ``first_non_cp1252_char`` returns the first character of a value that cp1252 does not have.
-    A Text value that is a line feed or a carriage return is invalid. CLICK's nickname import
-    refuses the whole row that holds it. ``initial_value_warning`` returns a warning for a
-    valid Text value that a CLICK PLC loads as another character.
+    A Text value that is a line feed or the control character 1Ah is invalid, because CLICK
+    cannot open a saved project that holds it. ``initial_value_warning`` returns a warning for
+    a valid Text value that a CLICK PLC may load as another character. It also returns one for
+    a carriage return. CLICK's nickname import refuses a row that holds one.
 
     Python's ``int()`` and ``float()`` accept some INT, INT2, FLOAT and HEX forms that
     CLICK's import refuses. This function rejects them. They are a non-ASCII character (an
@@ -330,8 +334,8 @@ def validate_initial_value(
     """
     if data_type != DataType.TXT and _has_edge_whitespace(initial_value):
         return False, _EDGE_WHITESPACE_ERROR
-    if data_type == DataType.TXT and initial_value in ("\n", "\r"):
-        return False, _LINE_BREAK_ERROR
+    if data_type == DataType.TXT and initial_value in _TXT_INITIAL_VALUE_ERRORS:
+        return False, _TXT_INITIAL_VALUE_ERRORS[initial_value]
     valid, error = _validate_typed_value(initial_value, data_type)
     if not valid or data_type not in _NUMBER_TYPES:
         return valid, error
@@ -345,37 +349,54 @@ def validate_initial_value(
 
 
 def initial_value_warning(initial_value: str, data_type: int) -> str:
-    """Return a warning for an initial value that a CLICK PLC does not load as written, or "".
+    """Return a warning for a Text initial value that may not reach a CLICK PLC as written, or "".
 
     Only a Text value can get a warning. Call ``validate_initial_value`` first. If it rejects
     the value, do not rely on the result of this function.
 
     A CLICK PLC loads a Text initial value as the low byte of the character's code point. For
     the 27 characters that cp1252 maps above U+00FF, that byte is not the character's cp1252
-    byte. So the PLC starts ``€`` (U+20AC) as the byte 0xAC, which cp1252 reads as ``¬``. For
-    a control character below 0x20 other than tab, line feed or carriage return, CLICK's
-    nickname import stores no initial value, and the PLC starts the address blank. A CLICK
-    C2-03CPU was observed doing this for each byte from 01h to FFh except the two line breaks.
-    The values were set through CLICK's nickname import. No one has tested ``"\\x00"``, and
-    this function returns "" for it.
+    byte. So the PLC starts ``€`` (U+20AC) as the byte 0xAC, which cp1252 reads as ``¬``. A
+    CLICK C2-03CPU was observed doing this whether the value came through CLICK's nickname
+    import or was written straight into the project's database.
+
+    CLICK's nickname import stores no initial value for a control character below 0x20 other
+    than tab, line feed or carriage return, and the PLC then starts the address blank. If the
+    value is written straight into the project's database, the PLC was observed to start the
+    address with the control character itself. 1Ah was not tested this way, because CLICK
+    cannot open a project that holds it. The warning for a control character says what the
+    import does. This function returns "" for ``"\\x00"``. No one has tested 00h through the
+    import.
+
+    ``validate_initial_value`` accepts a carriage return. If it is written straight into the
+    project's database, the PLC was observed to start the address with 0Dh. CLICK's nickname
+    import refuses a row that holds one, nickname and comment included. So this function warns
+    about it, and ``format_csv`` and ``write_csv`` refuse it.
 
     Args:
         initial_value: The initial value string, as ``validate_initial_value`` takes it
         data_type: The DataType number (0=bit, 1=int, 2=int2, 3=float, 4=hex, 6=txt)
 
     Returns:
-        The warning, or "" if the PLC loads the value as written
+        The warning, or "" if the value reaches the PLC as written
     """
     if data_type != DataType.TXT or len(initial_value) != 1:
         return ""
     char = initial_value
     code = ord(char)
-    if code < 0x20 and char not in ("\t", "\n", "\r"):
+    if char == "\r":
+        return (
+            "CLICK's nickname import refuses a row whose initial value is a carriage return. "
+            "Write the value straight into the project's database, or copy it to the address "
+            "in your program."
+        )
+    if code < 0x20 and char not in ("\t", "\n"):
         if code == 0:
             return ""
         return (
-            f"A CLICK PLC starts this address blank, not with {char!r}. Leave the initial "
-            f"value blank, and copy {char!r} to the address in your program."
+            f"CLICK's nickname import drops {char!r}, and a CLICK PLC then starts this address "
+            f"blank. To be sure of the value, leave the initial value blank, and copy {char!r} "
+            "to the address in your program."
         )
     byte = code & 0xFF
     loaded = txt_byte_to_char(byte)

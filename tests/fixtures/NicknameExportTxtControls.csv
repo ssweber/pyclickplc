@@ -1,0 +1,36 @@
+Address,Data Type,Nickname,Initial Value,Retentive,Address Comment
+TXT701,TEXT,"T32_00h",,No,"b32 initial value 00h"
+TXT702,TEXT,"T32_01h",,No,"b32 initial value 01h"
+TXT703,TEXT,"T32_02h",,No,"b32 initial value 02h"
+TXT704,TEXT,"T32_03h",,No,"b32 initial value 03h"
+TXT705,TEXT,"T32_04h",,No,"b32 initial value 04h"
+TXT706,TEXT,"T32_05h",,No,"b32 initial value 05h"
+TXT707,TEXT,"T32_06h",,No,"b32 initial value 06h"
+TXT708,TEXT,"T32_07h",,No,"b32 initial value 07h"
+TXT709,TEXT,"T32_08h",,No,"b32 initial value 08h"
+TXT710,TEXT,"T32_09h",	,No,"b32 initial value 09h"
+TXT711,TEXT,"T32_0Ah",
+,No,"b32 initial value 0Ah"
+TXT712,TEXT,"T32_0Bh",,No,"b32 initial value 0Bh"
+TXT713,TEXT,"T32_0Ch",,No,"b32 initial value 0Ch"
+TXT714,TEXT,"T32_0Dh",,No,"b32 initial value 0Dh"
+TXT715,TEXT,"T32_0Eh",,No,"b32 initial value 0Eh"
+TXT716,TEXT,"T32_0Fh",,No,"b32 initial value 0Fh"
+TXT717,TEXT,"T32_10h",,No,"b32 initial value 10h"
+TXT718,TEXT,"T32_11h",,No,"b32 initial value 11h"
+TXT719,TEXT,"T32_12h",,No,"b32 initial value 12h"
+TXT720,TEXT,"T32_13h",,No,"b32 initial value 13h"
+TXT721,TEXT,"T32_14h",,No,"b32 initial value 14h"
+TXT722,TEXT,"T32_15h",,No,"b32 initial value 15h"
+TXT723,TEXT,"T32_16h",,No,"b32 initial value 16h"
+TXT724,TEXT,"T32_17h",,No,"b32 initial value 17h"
+TXT725,TEXT,"T32_18h",,No,"b32 initial value 18h"
+TXT726,TEXT,"T32_19h",,No,"b32 initial value 19h"
+TXT727,TEXT,"T32_1Ah",,No,"b32 initial value 1Ah"
+TXT728,TEXT,"T32_1Bh",,No,"b32 initial value 1Bh"
+TXT729,TEXT,"T32_1Ch",,No,"b32 initial value 1Ch"
+TXT730,TEXT,"T32_1Dh",,No,"b32 initial value 1Dh"
+TXT731,TEXT,"T32_1Eh",,No,"b32 initial value 1Eh"
+TXT732,TEXT,"T32_1Fh",,No,"b32 initial value 1Fh"
+TXT733,TEXT,"T32_U20AC",€,No,"b32 initial value U+20AC"
+TXT734,TEXT,"T32_U2019",’,No,"b32 initial value U+2019"

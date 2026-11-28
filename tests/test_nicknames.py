@@ -1,5 +1,7 @@
 """Tests for pyclickplc.nicknames — CSV read/write for address data."""
 
+import contextlib
+import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -926,9 +928,9 @@ class TestCsvFormat:
 
     def test_every_text_character_round_trips(self, tmp_path):
         csv_path = tmp_path / "txt.csv"
-        # The list holds every character in cp1252, one for each byte but 0 and the two line
-        # breaks, which write_csv refuses.
-        chars = [c for c in bytes(range(1, 256)).decode(CSV_ENCODING) if c not in "\n\r"]
+        # The list holds every character in cp1252, one for each byte but 0 and the three
+        # that write_csv refuses: a line feed, a carriage return and 1Ah.
+        chars = [c for c in bytes(range(1, 256)).decode(CSV_ENCODING) if c not in "\n\r\x1a"]
         records = [
             AddressRecord(
                 memory_type="TXT",
@@ -961,6 +963,58 @@ class TestClickExports:
         out = tmp_path / "out.csv"
         write_csv(out, read_csv(fixture))
         assert out.read_bytes() == fixture.read_bytes()
+
+    def test_reads_clicks_bare_control_characters(self):
+        """CLICK exports a Text control character unquoted, even a line feed or a carriage return.
+
+        The fixture holds TXT701 to TXT734, from a project whose database held the codes 00h to
+        1Fh, U+20AC and U+2019. CLICK wrote 00h as an empty cell, and the two others as 80h and
+        92h.
+        """
+        records = read_csv(FIXTURES / "NicknameExportTxtControls.csv")
+        values = [records[get_addr_key("TXT", i)].initial_value for i in range(701, 735)]
+        assert values == ["", *(chr(code) for code in range(1, 0x20)), "€", "’"]
+        assert records[get_addr_key("TXT", 711)].comment == "b32 initial value 0Ah"
+        assert records[get_addr_key("TXT", 714)].retentive is False
+
+    @pytest.mark.parametrize("char", ["\n", "\r", ","])
+    def test_reads_a_bare_value_before_a_multi_line_comment(self, tmp_path, char):
+        path = tmp_path / "n.csv"
+        path.write_bytes(
+            b"Address,Data Type,Nickname,Initial Value,Retentive,Address Comment\r\n"
+            + f'TXT1,TEXT,"a",{char},No,"c1\r\nc2"\r\n'.encode()
+            + b'DS1,INT,"b",0,No,""\r\n'
+        )
+        records = read_csv(path)
+        txt = records[get_addr_key("TXT", 1)]
+        assert (txt.initial_value, txt.comment) == (char, "c1\r\nc2")
+        assert records[get_addr_key("DS", 1)].nickname == "b"
+
+    def test_an_unclosed_quote_does_not_stall_the_read(self, tmp_path):
+        """Each "" after the unclosed quote used to double the time read_csv took."""
+        path = tmp_path / "n.csv"
+        rows = "".join(f'DS{i},INT,"N",0,No,""\r\n' for i in range(2, 26))
+        path.write_bytes(
+            b"Address,Data Type,Nickname,Initial Value,Retentive,Address Comment\r\n"
+            + b'DS1,INT,"oops,0,No,""\r\n'
+            + rows.encode()
+        )
+        start = time.perf_counter()
+        with contextlib.suppress(ValueError):
+            read_csv(path)
+        assert time.perf_counter() - start < 1
+
+    def test_leaves_a_comment_line_that_looks_like_a_row(self, tmp_path):
+        """A line inside a quoted comment is not the start of a row."""
+        path = tmp_path / "n.csv"
+        comment = 'top\nX,TEXT,"",\n,No,""\nend'
+        path.write_bytes(
+            b"Address,Data Type,Nickname,Initial Value,Retentive,Address Comment\r\n"
+            + b'DS1,INT,"b",0,No,"'
+            + comment.replace('"', '""').encode()
+            + b'"\r\n'
+        )
+        assert read_csv(path)[get_addr_key("DS", 1)].comment == comment
 
     def test_reads_clicks_bare_comma_and_quote(self):
         """CLICK exports these Text values unquoted, even a comma or a double quote.
