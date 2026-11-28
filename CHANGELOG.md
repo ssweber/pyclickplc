@@ -8,7 +8,7 @@ This release has one breaking change. Read Breaking changes first if you read or
 
 ### Breaking changes
 
-- pyclickplc now reads a TXT byte as its cp1252 character and writes a character as its cp1252 byte. The byte 0x80 is now `"€"`, and 0x92 is `"’"`. 0.12.0 read a byte as the character with the same code, such as `"\x80"`. This covers `ClickClient`, `ClickServer` and the `DataProvider` values that it passes and expects, `MemoryDataProvider`, `pack_value`, `unpack_value`, `assert_runtime_value`, `read_plc_data`, `write_plc_data`, `validate_new_value` and `DataViewFile`.
+- pyclickplc now reads a TXT byte as its cp1252 character and writes a character as its cp1252 byte, such as `"€"` for 0x80 and `"’"` for 0x92. 0.12.0 read a byte as the character with the same code, such as `"\x80"`. This covers `ClickClient`, `ClickServer` and the `DataProvider` values that it passes and expects, `MemoryDataProvider`, `pack_value`, `unpack_value`, `assert_runtime_value`, `read_plc_data`, `write_plc_data`, `validate_new_value` and `DataViewFile`.
   - Write `"€"` where you wrote `"\x80"`. These functions now refuse a TXT character that cp1252 lacks, and `ClickServer` answers exception 04 when a provider holds one.
 
 ### Added
@@ -17,7 +17,7 @@ This release has one breaking change. Read Breaking changes first if you read or
 
 ### Fixed
 
-- `validate_initial_value` now rejects a Text initial value that is a line feed or the control character 1Ah, because CLICK cannot open a project that holds one. `format_csv` and `write_csv` now raise `ValueError` for these and for a carriage return. CLICK's nickname import refuses a row that holds a carriage return. 0.12.0 accepted all three.
+- `validate_initial_value` now rejects a Text initial value that is a line feed or the control character 1Ah, because CLICK cannot open a project that holds one. `format_csv` and `write_csv` now raise `ValueError` for these and for a carriage return. 0.12.0 accepted all three.
 - `read_csv` now reads a CLICK export whose Text initial value is a line feed or a carriage return. 0.12.0 raised `ValueError` for it.
 
 ## 0.12.0 - 2026-11-25
