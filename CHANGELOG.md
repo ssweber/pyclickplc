@@ -11,7 +11,7 @@
 
 ### Added
 
-- `initial_value_warning` returns a warning for a Text initial value that a CLICK PLC may not load as written. For example, the PLC loads `€` as the byte 0xAC (`¬`). It also warns about a control character, because CLICK's nickname import drops it, and about a carriage return, because the import refuses its row. `validate_initial_value` still accepts these values.
+- `initial_value_warning` returns a warning for a Text initial value that a CLICK PLC may not load as written. For example, the PLC loads `€` as the byte 0xAC (`¬`). It also warns about a carriage return, because CLICK's nickname import refuses a row that holds one. `validate_initial_value` still accepts these values.
 
 ### Fixed
 

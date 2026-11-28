@@ -860,8 +860,8 @@ class TestCsvFormat:
 
         CLICK writes a Text value unquoted. It imports a comma or a double quote only in quotes.
         It strips a space, tab, VT or FF at either end of an unquoted value, so a value of one of
-        these would import as empty. write_csv also quotes any other character up to 0x20, on the
-        assumption that CLICK strips those too.
+        these would import as empty. CLICK strips every other control character from an unquoted
+        value too, and keeps it in quotes, so write_csv quotes any character up to 0x20.
         """
         csv_path = tmp_path / "txt.csv"
         record = AddressRecord(
