@@ -653,9 +653,10 @@ class TestInitialValueWarning:
                 char, DataType.TXT
             )
 
-    def test_a_control_character_warns_that_the_import_drops_it(self):
-        warning = initial_value_warning("\x01", DataType.TXT)
-        assert warning.startswith("CLICK's nickname import drops '\\x01'")
+    @pytest.mark.parametrize("char", ["\x01", "\x0b", "\x1b", "\x1f"])
+    def test_a_control_character_gets_no_warning(self, char):
+        """A PLC loads it as written, from a project and from a file that write_csv wrote."""
+        assert initial_value_warning(char, DataType.TXT) == ""
 
     @pytest.mark.parametrize(
         ("char", "error"),
@@ -690,10 +691,8 @@ class TestInitialValueWarning:
         table = bytes(range(256)).decode(CSV_ENCODING)
         warned = [c for c in table if initial_value_warning(c, DataType.TXT)]
         above_ff = [c for c in warned if ord(c) > 0xFF]
-        controls = [c for c in warned if ord(c) < 0x20]
         assert len(above_ff) == 27
-        assert len(controls) == 29
-        assert set(warned) == set(above_ff) | set(controls)
+        assert set(warned) - set(above_ff) == {"\r"}
 
     @pytest.mark.parametrize("data_type", [DataType.INT, DataType.HEX, DataType.BIT])
     def test_a_value_that_is_not_text_gets_no_warning(self, data_type):

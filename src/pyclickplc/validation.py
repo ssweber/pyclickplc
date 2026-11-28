@@ -360,13 +360,13 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
     CLICK C2-03CPU was observed doing this whether the value came through CLICK's nickname
     import or was written straight into the project's database.
 
-    CLICK's nickname import stores no initial value for a control character below 0x20 other
-    than tab, line feed or carriage return, and the PLC then starts the address blank. If the
-    value is written straight into the project's database, the PLC was observed to start the
-    address with the control character itself. 1Ah was not tested this way, because CLICK
-    cannot open a project that holds it. The warning for a control character says what the
-    import does. This function returns "" for ``"\\x00"``. No one has tested 00h through the
-    import.
+    This function returns "" for a control character below 0x20 other than a carriage return.
+    ``validate_initial_value`` rejects a line feed and 1Ah. For each other control character,
+    the PLC was observed to start the address with the character itself, both when the value
+    was written straight into the project's database and when ``write_csv`` wrote it and
+    CLICK's nickname import read the file. ``write_csv`` quotes the value. The import stores no
+    value for an unquoted cell that holds one control character, as CLICK's own export writes
+    it. No one has loaded 00h through the import.
 
     ``validate_initial_value`` accepts a carriage return. If it is written straight into the
     project's database, the PLC was observed to start the address with 0Dh. CLICK's nickname
@@ -389,14 +389,6 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
             "CLICK's nickname import refuses a row whose initial value is a carriage return. "
             "Write the value straight into the project's database, or copy it to the address "
             "in your program."
-        )
-    if code < 0x20 and char not in ("\t", "\n"):
-        if code == 0:
-            return ""
-        return (
-            f"CLICK's nickname import drops {char!r}, and a CLICK PLC then starts this address "
-            f"blank. To be sure of the value, leave the initial value blank, and copy {char!r} "
-            "to the address in your program."
         )
     byte = code & 0xFF
     loaded = txt_byte_to_char(byte)
