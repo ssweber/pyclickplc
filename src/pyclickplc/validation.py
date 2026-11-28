@@ -353,10 +353,11 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
     A CLICK PLC loads a Text initial value as the low byte of the character's code point. For
     the 27 characters that cp1252 maps above U+00FF, that byte is not the character's cp1252
     byte. So the PLC starts ``€`` (U+20AC) as the byte 0xAC, which cp1252 reads as ``¬``. For
-    a control character below 0x20 other than tab, CLICK's nickname import stores no initial
-    value, and the PLC starts the address blank. A CLICK C2-03CPU was observed doing this for
-    each byte from 01h to FFh but the two line breaks, with the values set through CLICK's
-    nickname import. No one has tested ``"\\x00"``, and this function returns "" for it.
+    a control character below 0x20 other than tab, line feed or carriage return, CLICK's
+    nickname import stores no initial value, and the PLC starts the address blank. A CLICK
+    C2-03CPU was observed doing this for each byte from 01h to FFh except the two line breaks.
+    The values were set through CLICK's nickname import. No one has tested ``"\\x00"``, and
+    this function returns "" for it.
 
     Args:
         initial_value: The initial value string, as ``validate_initial_value`` takes it
