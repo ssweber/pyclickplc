@@ -682,7 +682,9 @@ class TestInitialValueWarning:
 
     def test_a_carriage_return_warns_that_the_import_refuses_it(self):
         warning = initial_value_warning("\r", DataType.TXT)
-        assert warning.startswith("CLICK's nickname import refuses the row")
+        assert warning.startswith(
+            "CLICK's nickname import refuses a row whose initial value is a carriage return"
+        )
 
     def test_the_warned_characters_of_the_table(self):
         table = bytes(range(256)).decode(CSV_ENCODING)

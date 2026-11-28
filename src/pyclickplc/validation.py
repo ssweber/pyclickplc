@@ -316,8 +316,8 @@ def validate_initial_value(
     ``first_non_cp1252_char`` returns the first character of a value that cp1252 does not have.
     A Text value that is a line feed or the control character 1Ah is invalid, because CLICK
     cannot open a saved project that holds it. ``initial_value_warning`` returns a warning for
-    a valid Text value that a CLICK PLC may load as another character, and for a carriage
-    return, which CLICK's nickname import refuses.
+    a valid Text value that a CLICK PLC may load as another character. It also returns one for
+    a carriage return. CLICK's nickname import refuses a row that holds one.
 
     Python's ``int()`` and ``float()`` accept some INT, INT2, FLOAT and HEX forms that
     CLICK's import refuses. This function rejects them. They are a non-ASCII character (an
@@ -349,7 +349,7 @@ def validate_initial_value(
 
 
 def initial_value_warning(initial_value: str, data_type: int) -> str:
-    """Return a warning for an initial value that a CLICK PLC does not load as written, or "".
+    """Return a warning for a Text initial value that may not reach a CLICK PLC as written, or "".
 
     Only a Text value can get a warning. Call ``validate_initial_value`` first. If it rejects
     the value, do not rely on the result of this function.
@@ -368,17 +368,17 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
     import does. This function returns "" for ``"\\x00"``. No one has tested 00h through the
     import.
 
-    CLICK's nickname import refuses the whole row of a carriage return, nickname and comment
-    included. If the carriage return is written straight into the project's database, the PLC
-    was observed to start the address with 0Dh. So this function warns about it, and
-    ``format_csv`` and ``write_csv`` refuse it.
+    ``validate_initial_value`` accepts a carriage return. If it is written straight into the
+    project's database, the PLC was observed to start the address with 0Dh. CLICK's nickname
+    import refuses a row that holds one, nickname and comment included. So this function warns
+    about it, and ``format_csv`` and ``write_csv`` refuse it.
 
     Args:
         initial_value: The initial value string, as ``validate_initial_value`` takes it
         data_type: The DataType number (0=bit, 1=int, 2=int2, 3=float, 4=hex, 6=txt)
 
     Returns:
-        The warning, or "" if the PLC loads the value as written
+        The warning, or "" if the value reaches the PLC as written
     """
     if data_type != DataType.TXT or len(initial_value) != 1:
         return ""
@@ -386,9 +386,9 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
     code = ord(char)
     if char == "\r":
         return (
-            "CLICK's nickname import refuses the row of a carriage return, so a nickname CSV "
-            "cannot hold it. Write the value straight into the project, or copy it to the "
-            "address in your program."
+            "CLICK's nickname import refuses a row whose initial value is a carriage return. "
+            "Write the value straight into the project's database, or copy it to the address "
+            "in your program."
         )
     if code < 0x20 and char not in ("\t", "\n"):
         if code == 0:
