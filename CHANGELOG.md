@@ -2,7 +2,9 @@
 
 <!-- Entries follow the CHANGELOG rule in the bob plugin's `writing` skill. -->
 
-## Unreleased
+## 0.13.0 - 2026-11-28
+
+This release has one breaking change. If you read or write TXT values over Modbus, in a DataView or in a PLC data dump, read Breaking changes first: the byte 0x80 is now `"€"`, not `"\x80"`. Text initial values now follow what a CLICK PLC loads. `initial_value_warning` names a value that the PLC loads as another byte, and `validate_initial_value` rejects the two values that leave CLICK unable to open a project.
 
 ### Breaking changes
 
