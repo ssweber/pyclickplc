@@ -360,13 +360,13 @@ def initial_value_warning(initial_value: str, data_type: int) -> str:
     CLICK C2-03CPU was observed doing this whether the value came through CLICK's nickname
     import or was written straight into the project's database.
 
-    This function returns "" for any other control character below 0x20. The PLC was observed
-    to start the address with the control character itself, both when the value was written
-    straight into the project's database and when ``write_csv`` wrote it and CLICK's nickname
-    import read the file. ``write_csv`` quotes the value. The import drops a control character
-    from an unquoted cell, such as a cell of CLICK's own export. 1Ah was not loaded either way,
-    because CLICK cannot open a project that holds it. No one has loaded 00h through the
-    import.
+    This function returns "" for a control character below 0x20 other than a carriage return.
+    ``validate_initial_value`` rejects a line feed and 1Ah. For each other control character,
+    the PLC was observed to start the address with the character itself, both when the value
+    was written straight into the project's database and when ``write_csv`` wrote it and
+    CLICK's nickname import read the file. ``write_csv`` quotes the value. The import stores no
+    value for an unquoted cell that holds one control character, as CLICK's own export writes
+    it. No one has loaded 00h through the import.
 
     ``validate_initial_value`` accepts a carriage return. If it is written straight into the
     project's database, the PLC was observed to start the address with 0Dh. CLICK's nickname
