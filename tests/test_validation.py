@@ -644,15 +644,29 @@ class TestInitialValueWarning:
         assert warning.startswith(f"A CLICK PLC starts this address with the byte {byte} ")
         assert repr(loaded) in warning
 
+    def test_each_character_above_ff_names_the_low_byte_of_its_code_point(self):
+        table = bytes(range(256)).decode(CSV_ENCODING)
+        for char in (c for c in table if ord(c) > 0xFF):
+            byte = ord(char) & 0xFF
+            assert f"with the byte {byte:02X}h ({table[byte]!r})" in initial_value_warning(
+                char, DataType.TXT
+            )
+
     def test_a_control_character_starts_blank(self):
         warning = initial_value_warning("\x01", DataType.TXT)
         assert warning.startswith("A CLICK PLC starts this address blank")
 
     @pytest.mark.parametrize("char", ["\n", "\r"])
-    def test_a_line_break_is_refused_by_the_import(self, char):
-        assert initial_value_warning(char, DataType.TXT).startswith(
-            "CLICK's nickname import refuses the row"
-        )
+    def test_validate_initial_value_rejects_a_line_break(self, char):
+        valid, error = validate_initial_value(char, DataType.TXT)
+        assert not valid
+        assert "line break" in error
+
+    @pytest.mark.parametrize("char", ["\n", "\r"])
+    def test_format_csv_refuses_a_line_break(self, char):
+        record = AddressRecord(memory_type="TXT", address=1, nickname="T", initial_value=char)
+        with pytest.raises(ValueError, match="TXT1 Initial Value .* is a line break"):
+            format_csv([record])
 
     def test_the_warned_characters_of_the_table(self):
         table = bytes(range(256)).decode(CSV_ENCODING)
@@ -660,7 +674,7 @@ class TestInitialValueWarning:
         above_ff = [c for c in warned if ord(c) > 0xFF]
         controls = [c for c in warned if ord(c) < 0x20]
         assert len(above_ff) == 27
-        assert len(controls) == 30
+        assert len(controls) == 28
         assert set(warned) == set(above_ff) | set(controls)
 
     @pytest.mark.parametrize("data_type", [DataType.INT, DataType.HEX, DataType.BIT])

@@ -467,6 +467,12 @@ def _format_csv(
         check_encodable(record, "Nickname", record.nickname)
         check_encodable(record, "Address Comment", record.comment)
         check_encodable(record, "Initial Value", record.initial_value)
+        if record.initial_value in ("\n", "\r"):
+            raise ValueError(
+                f"{record.display_address} Initial Value {record.initial_value!r} is a line "
+                "break. CLICK's nickname import refuses a row that holds one. Remove the "
+                "line break."
+            )
         # An empty initial value is written as 0 for a numeric type and as an empty cell for
         # Text. CLICK's export does the same.
         if record.initial_value:
@@ -514,7 +520,8 @@ def format_csv(records: Mapping[int, AddressRecord] | Iterable[AddressRecord]) -
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have. The message names the address.
+            that cp1252 does not have, or an initial value is a line break. The
+            message names the address.
     """
     return _format_csv(records)[0]
 
@@ -542,8 +549,8 @@ def write_csv(
 
     Raises:
         ValueError: If a nickname, comment or initial value has a character
-            that cp1252 does not have. The message names the address, and the
-            function writes no file.
+            that cp1252 does not have, or an initial value is a line break. The
+            message names the address, and the function writes no file.
 
     Returns:
         Number of rows written.
