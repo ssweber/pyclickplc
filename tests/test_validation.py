@@ -8,11 +8,12 @@ import pytest
 
 from pyclickplc.addresses import AddressRecord
 from pyclickplc.banks import DataType
-from pyclickplc.nicknames import format_csv
+from pyclickplc.nicknames import CSV_ENCODING, format_csv
 from pyclickplc.validation import (
     FORBIDDEN_CHARS,
     SYSTEM_NICKNAME_TYPES,
     assert_runtime_value,
+    initial_value_warning,
     validate_click_name,
     validate_comment,
     validate_initial_value,
@@ -627,3 +628,44 @@ class TestAssertRuntimeValue:
 
     def test_allow_blank_txt(self):
         assert_runtime_value(DataType.TXT, "", bank="TXT", index=1)
+
+
+class TestInitialValueWarning:
+    @pytest.mark.parametrize("char", ["A", " ", "\t", "\x00", "\x81", "\xa0", "\xe9", "\xff"])
+    def test_a_value_the_plc_loads_as_written_gets_no_warning(self, char):
+        assert initial_value_warning(char, DataType.TXT) == ""
+
+    @pytest.mark.parametrize(
+        ("char", "byte", "loaded"),
+        [("\u20ac", "ACh", "\xac"), ("\u2019", "19h", "\x19"), ("\u201a", "1Ah", "\x1a")],
+    )
+    def test_a_character_above_ff_names_the_byte_the_plc_loads(self, char, byte, loaded):
+        warning = initial_value_warning(char, DataType.TXT)
+        assert warning.startswith(f"A CLICK PLC starts this address with the byte {byte} ")
+        assert repr(loaded) in warning
+
+    def test_a_control_character_starts_blank(self):
+        warning = initial_value_warning("\x01", DataType.TXT)
+        assert warning.startswith("A CLICK PLC starts this address blank")
+
+    @pytest.mark.parametrize("char", ["\n", "\r"])
+    def test_a_line_break_is_refused_by_the_import(self, char):
+        assert initial_value_warning(char, DataType.TXT).startswith(
+            "CLICK's nickname import refuses the row"
+        )
+
+    def test_the_warned_characters_of_the_table(self):
+        table = bytes(range(256)).decode(CSV_ENCODING)
+        warned = [c for c in table if initial_value_warning(c, DataType.TXT)]
+        above_ff = [c for c in warned if ord(c) > 0xFF]
+        controls = [c for c in warned if ord(c) < 0x20]
+        assert len(above_ff) == 27
+        assert len(controls) == 30
+        assert set(warned) == set(above_ff) | set(controls)
+
+    @pytest.mark.parametrize("data_type", [DataType.INT, DataType.HEX, DataType.BIT])
+    def test_a_value_that_is_not_text_gets_no_warning(self, data_type):
+        assert initial_value_warning("1", data_type) == ""
+
+    def test_a_blank_text_value_gets_no_warning(self):
+        assert initial_value_warning("", DataType.TXT) == ""

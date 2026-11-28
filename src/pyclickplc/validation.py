@@ -10,7 +10,7 @@ import math
 import re
 import struct
 
-from ._cp1252 import first_non_cp1252_char, txt_char_to_byte
+from ._cp1252 import first_non_cp1252_char, txt_byte_to_char, txt_char_to_byte
 from .banks import (
     DataType,
 )
@@ -31,6 +31,7 @@ __all__ = [
     "validate_comment",
     "validate_click_name",
     "validate_initial_value",
+    "initial_value_warning",
     "assert_runtime_value",
 ]
 
@@ -332,6 +333,53 @@ def validate_initial_value(
     if data_type == DataType.HEX and _HEX_PREFIX.match(initial_value):
         return False, "Cannot start with 0x"
     return True, ""
+
+
+def initial_value_warning(initial_value: str, data_type: int) -> str:
+    """Return a warning for an initial value that a CLICK PLC does not load as written, or "".
+
+    Only a Text value can get a warning. Call ``validate_initial_value`` first. A value that
+    it rejects gets no warning that you can rely on.
+
+    A CLICK PLC loads a Text initial value as the low byte of the character's code point, not
+    as the character's cp1252 byte. So ``€`` (U+20AC) starts as the byte 0xAC, which is ``¬``.
+    The same happens to each of the 27 characters that cp1252 maps above U+00FF. CLICK stores
+    no initial value for a control character other than tab, and the PLC starts the address
+    blank. CLICK's nickname import refuses the whole row for a line feed or carriage return.
+    A CLICK C2-03CPU on firmware 4.00 was observed doing this for each of the 256 bytes.
+
+    Args:
+        initial_value: The initial value string, as ``validate_initial_value`` takes it
+        data_type: The DataType number (0=bit, 1=int, 2=int2, 3=float, 4=hex, 6=txt)
+
+    Returns:
+        The warning, or "" if the PLC loads the value as written
+    """
+    if data_type != DataType.TXT or len(initial_value) != 1:
+        return ""
+    char = initial_value
+    if char in ("\n", "\r"):
+        return (
+            "CLICK's nickname import refuses the row for this address, so CLICK gets no "
+            "nickname, comment or initial value for it. Remove the line break."
+        )
+    code = ord(char)
+    if code < 0x20 and char != "\t":
+        if code == 0:
+            return ""
+        return (
+            f"A CLICK PLC starts this address blank, not with {char!r}. Leave the initial "
+            f"value blank, and copy {char!r} to the address in your program."
+        )
+    byte = code & 0xFF
+    loaded = txt_byte_to_char(byte)
+    if loaded == char:
+        return ""
+    return (
+        f"A CLICK PLC starts this address with the byte {byte:02X}h ({loaded!r}), not with "
+        f"{char!r}. Leave the initial value blank, and copy {char!r} to the address in your "
+        "program."
+    )
 
 
 def _validate_typed_value(initial_value: str, data_type: int) -> tuple[bool, str]:

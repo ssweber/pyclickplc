@@ -68,6 +68,7 @@ from .system import (
 )
 from .validation import (
     SYSTEM_NICKNAME_TYPES,
+    initial_value_warning,
     validate_click_name,
     validate_comment,
     validate_initial_value,
@@ -139,5 +140,6 @@ __all__ = [
     "validate_nickname",
     "validate_comment",
     "validate_initial_value",
+    "initial_value_warning",
     "validate_click_name",
 ]
