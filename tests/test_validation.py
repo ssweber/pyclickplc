@@ -652,20 +652,32 @@ class TestInitialValueWarning:
                 char, DataType.TXT
             )
 
-    def test_a_control_character_starts_blank(self):
+    def test_a_control_character_warns_that_the_import_drops_it(self):
         warning = initial_value_warning("\x01", DataType.TXT)
-        assert warning.startswith("A CLICK PLC starts this address blank")
+        assert warning.startswith("CLICK's nickname import drops '\\x01'")
 
-    @pytest.mark.parametrize("char", ["\n", "\r"])
-    def test_validate_initial_value_rejects_a_line_break(self, char):
-        valid, error = validate_initial_value(char, DataType.TXT)
-        assert not valid
-        assert "line break" in error
+    @pytest.mark.parametrize(
+        ("char", "error"),
+        [
+            ("\n", "Cannot be a line feed. CLICK cannot open a project that holds one."),
+            ("\r", "Cannot be a carriage return. CLICK's import refuses the row."),
+            (
+                "\x1a",
+                "Cannot be the control character 1Ah. CLICK cannot open a project that holds it.",
+            ),
+        ],
+    )
+    def test_validate_initial_value_rejects_what_click_cannot_use(self, char, error):
+        assert validate_initial_value(char, DataType.TXT) == (False, error)
 
-    @pytest.mark.parametrize("char", ["\n", "\r"])
-    def test_format_csv_refuses_a_line_break(self, char):
+    @pytest.mark.parametrize("char", ["\x01", "\x0b", "\x1b", "\x1f"])
+    def test_validate_initial_value_accepts_another_control_character(self, char):
+        assert validate_initial_value(char, DataType.TXT) == (True, "")
+
+    @pytest.mark.parametrize("char", ["\n", "\r", "\x1a"])
+    def test_format_csv_refuses_what_click_cannot_use(self, char):
         record = AddressRecord(memory_type="TXT", address=1, nickname="T", initial_value=char)
-        with pytest.raises(ValueError, match="TXT1 Initial Value .* is a line break"):
+        with pytest.raises(ValueError, match="TXT1 Initial Value .* Remove it"):
             format_csv([record])
 
     def test_the_warned_characters_of_the_table(self):
