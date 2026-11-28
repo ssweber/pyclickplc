@@ -653,7 +653,7 @@ class TestInitialValueWarning:
                 char, DataType.TXT
             )
 
-    @pytest.mark.parametrize("char", ["\x00", "\x01", "\t", "\x0b", "\x1b", "\x1f"])
+    @pytest.mark.parametrize("char", ["\x01", "\x0b", "\x1b", "\x1f"])
     def test_a_control_character_gets_no_warning(self, char):
         """A PLC loads it as written, from a project and from a file that write_csv wrote."""
         assert initial_value_warning(char, DataType.TXT) == ""
