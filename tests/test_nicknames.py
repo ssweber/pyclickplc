@@ -926,8 +926,9 @@ class TestCsvFormat:
 
     def test_every_text_character_round_trips(self, tmp_path):
         csv_path = tmp_path / "txt.csv"
-        # The list holds every character in cp1252, one for each byte but 0.
-        chars = list(bytes(range(1, 256)).decode(CSV_ENCODING))
+        # The list holds every character in cp1252, one for each byte but 0 and the two line
+        # breaks, which write_csv refuses.
+        chars = [c for c in bytes(range(1, 256)).decode(CSV_ENCODING) if c not in "\n\r"]
         records = [
             AddressRecord(
                 memory_type="TXT",

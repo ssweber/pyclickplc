@@ -8,11 +8,12 @@ import pytest
 
 from pyclickplc.addresses import AddressRecord
 from pyclickplc.banks import DataType
-from pyclickplc.nicknames import format_csv
+from pyclickplc.nicknames import CSV_ENCODING, format_csv
 from pyclickplc.validation import (
     FORBIDDEN_CHARS,
     SYSTEM_NICKNAME_TYPES,
     assert_runtime_value,
+    initial_value_warning,
     validate_click_name,
     validate_comment,
     validate_initial_value,
@@ -627,3 +628,58 @@ class TestAssertRuntimeValue:
 
     def test_allow_blank_txt(self):
         assert_runtime_value(DataType.TXT, "", bank="TXT", index=1)
+
+
+class TestInitialValueWarning:
+    @pytest.mark.parametrize("char", ["A", " ", "\t", "\x00", "\x81", "\xa0", "\xe9", "\xff"])
+    def test_a_value_the_plc_loads_as_written_gets_no_warning(self, char):
+        assert initial_value_warning(char, DataType.TXT) == ""
+
+    @pytest.mark.parametrize(
+        ("char", "byte", "loaded"),
+        [("\u20ac", "ACh", "\xac"), ("\u2019", "19h", "\x19"), ("\u201a", "1Ah", "\x1a")],
+    )
+    def test_a_character_above_ff_names_the_byte_the_plc_loads(self, char, byte, loaded):
+        warning = initial_value_warning(char, DataType.TXT)
+        assert warning.startswith(f"A CLICK PLC starts this address with the byte {byte} ")
+        assert repr(loaded) in warning
+
+    def test_each_character_above_ff_names_the_low_byte_of_its_code_point(self):
+        table = bytes(range(256)).decode(CSV_ENCODING)
+        for char in (c for c in table if ord(c) > 0xFF):
+            byte = ord(char) & 0xFF
+            assert f"with the byte {byte:02X}h ({table[byte]!r})" in initial_value_warning(
+                char, DataType.TXT
+            )
+
+    def test_a_control_character_starts_blank(self):
+        warning = initial_value_warning("\x01", DataType.TXT)
+        assert warning.startswith("A CLICK PLC starts this address blank")
+
+    @pytest.mark.parametrize("char", ["\n", "\r"])
+    def test_validate_initial_value_rejects_a_line_break(self, char):
+        valid, error = validate_initial_value(char, DataType.TXT)
+        assert not valid
+        assert "line break" in error
+
+    @pytest.mark.parametrize("char", ["\n", "\r"])
+    def test_format_csv_refuses_a_line_break(self, char):
+        record = AddressRecord(memory_type="TXT", address=1, nickname="T", initial_value=char)
+        with pytest.raises(ValueError, match="TXT1 Initial Value .* is a line break"):
+            format_csv([record])
+
+    def test_the_warned_characters_of_the_table(self):
+        table = bytes(range(256)).decode(CSV_ENCODING)
+        warned = [c for c in table if initial_value_warning(c, DataType.TXT)]
+        above_ff = [c for c in warned if ord(c) > 0xFF]
+        controls = [c for c in warned if ord(c) < 0x20]
+        assert len(above_ff) == 27
+        assert len(controls) == 28
+        assert set(warned) == set(above_ff) | set(controls)
+
+    @pytest.mark.parametrize("data_type", [DataType.INT, DataType.HEX, DataType.BIT])
+    def test_a_value_that_is_not_text_gets_no_warning(self, data_type):
+        assert initial_value_warning("1", data_type) == ""
+
+    def test_a_blank_text_value_gets_no_warning(self):
+        assert initial_value_warning("", DataType.TXT) == ""

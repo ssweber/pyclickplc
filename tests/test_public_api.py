@@ -46,6 +46,7 @@ TOP_LEVEL_NAMES = frozenset(
         "format_address_display",
         "format_csv",
         "get_data_type_for_address",
+        "initial_value_warning",
         "is_canonical_system_nickname",
         "iter_address_slots",
         "make_address_record",
