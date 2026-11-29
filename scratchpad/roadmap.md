@@ -27,9 +27,6 @@ passed that commit, and nothing in the PR waits on Sam (his judgment, a CLICK ch
 - Say in AGENTS.md why `.python-version` pins 3.13. Without it, uv builds a new worktree's venv on the
   newest CPython installed, and on 3.15 `make docs-check` fails because pyyaml has no 3.15 wheel. Needs
   **nothing**.
-- On the Proactor loop, if an app cancels every asyncio task and then calls `ClickServer.stop()`, a client
-  that asyncio is accepting at that moment can stay connected. 0.8.0 has the same gap. Needs **Sam's
-  judgment** on whether it is worth a fix.
 - `iter_address_slots` could take an optional `memory_type` filter. Add it only if pyrung asks. Needs
   **nothing**.
 - In `tests/test_addresses.py`, take the XD and YD count in `test_counts_match_banks` from
@@ -58,4 +55,5 @@ no question to Sam until Sam reviews the shelf.
 - `read_plc_data` expects 32 cells in the X1 and Y1 rows of a "Read Data from PLC" dump and 16 in each expansion row. Every dump that it was checked against came from a C2-03CPU. Repro: read a dump from another CPU model.
 - No one has tested whether `write_plc_name` fails at `os.replace` while CLICK holds its temporary Project.ini open. Repro: call `write_plc_name` on the temporary Project.ini of a project that is open in CLICK.
 - The system catalog does not list SD150, SC160 to SC171 or SD160 to SD163, although CLICK 4.00 lists them. Repro: `canonical_system_nickname("SD", 150)` returns None.
+- On Windows, asyncio's default loop is the Proactor loop. On that loop, if an app cancels every asyncio task and then calls `ClickServer.stop()`, a client that asyncio is still accepting can stay connected. The client is held inside asyncio's own accept and never reaches `ClickServer`. 0.8.0 had the same gap on both loops. Repro: none that is reliable. The client must be caught at one step of asyncio's accept. Won't fix (Sam, 2026-11-29). Do not reopen it when the shelf is reviewed.
 - On Windows, when a client resets its connection before `ClickServer` accepts it, asyncio logs "Task exception was never retrieved" (WinError 64). It logs a ResourceWarning later, when the leaked socket is collected. The server keeps listening. The cause is in asyncio's `IocpProactor.accept`, and someone should report it to CPython. Repro: on the Proactor loop, set `SO_LINGER` to (1, 0) on a client socket, connect it and close it before the server accepts.
