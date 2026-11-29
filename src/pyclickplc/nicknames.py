@@ -508,11 +508,11 @@ def _format_csv(
             # CLICK writes an initial value without quotes, and this code does the same unless
             # the value would then read back differently. An unquoted comma, double quote or
             # line break splits the cell.
-            # CLICK also strips a space, tab, VT or FF from the ends of an unquoted Text value.
-            # Only those four are known. The code assumes that CLICK strips every code up to
-            # 0x20, as Delphi's Trim does, because CLICK appears to be a Delphi program. So a
-            # Text value with such a code at either end is quoted. A number is not quoted for
-            # this, because CLICK refuses a quoted number with a space at either end.
+            # CLICK also strips a space, tab, VT or FF from the ends of an unquoted Text value,
+            # and its import stores no value for an unquoted cell that holds one control
+            # character. So a Text value with a code up to 0x20 at either end is quoted. A number
+            # is not quoted for this, because CLICK refuses a quoted number with a space at
+            # either end.
             edge_whitespace = initial_value_str[0] <= " " or initial_value_str[-1] <= " "
             if (record.data_type == DataType.TXT and edge_whitespace) or any(
                 char in initial_value_str for char in ',"\r\n'
