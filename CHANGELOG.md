@@ -2,7 +2,9 @@
 
 <!-- Entries follow the CHANGELOG rule in the bob plugin's `writing` skill. -->
 
-## Unreleased
+## 0.13.1 - 2026-11-29
+
+A fix for block tags in comments that hold a `<`. Nothing else changes for a caller.
 
 ### Fixed
 
