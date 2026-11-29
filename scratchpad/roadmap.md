@@ -12,14 +12,17 @@ its branch and opens the PR. It squash-merges the PR when CI is green on the hea
 passed that commit, and nothing in the PR waits on Sam (his judgment, a CLICK check, a real PLC). The release
 (tag and publish) stays Sam's.
 
-## Unscheduled
+## Open
 
-- **The Project.ini readers and `write_plc_name` rest on rules that no one has tested in CLICK.** The planner
-  ruled on 2026-11-18 that they get no runs. Do not queue them again. The comments in `project.py` name each
-  rule.
-- **On Windows, each client that resets before `ClickServer` accepts it logs an asyncio error and leaks a
-  socket.** On the Proactor loop the accept fails (WinError 64). asyncio logs "Task exception was never
-  retrieved". When the socket that asyncio made for the accept is collected, asyncio also logs a
-  ResourceWarning. The server keeps listening. The cause is in asyncio. `IocpProactor.accept` closes that
-  socket only when the accept is cancelled, and public API gives no way to reach the task that would close
-  it. Needs: no change here. Someone should report it to CPython.
+None.
+
+## Shelved
+
+Sam's rule (2026-11-28): only wrong output or a crash in a form people actually write is fixed now. Every
+other CLICK edge case goes here, one line each: the case and how to reproduce it. A shelved item gets no fix,
+no PLC round and no question to Sam until the shelf is reviewed.
+
+- The Project.ini readers and `write_plc_name` rest on rules no one has tested in CLICK. Repro: each rule is named in a comment in `project.py`.
+- A quoted 00h Text initial value through CLICK's nickname import is untested. Repro: `write_csv` a TXT record whose initial value is `"\x00"`, then import the file in CLICK (the dropped 3ac53e0 wrote it as an empty cell).
+- `validate_initial_value` accepts a Text value of `"\r"`, which `write_csv` refuses. Repro: `validate_initial_value("\r", DataType.TXT)` returns `(True, "")`.
+- On Windows, a client that resets before `ClickServer` accepts it makes asyncio log "Task exception was never retrieved" (WinError 64) and a ResourceWarning; the server keeps listening, and the cause is in `IocpProactor.accept`. Repro: on the Proactor loop, connect and reset before the accept.
