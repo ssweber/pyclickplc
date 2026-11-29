@@ -146,6 +146,27 @@ class TestParseBlockTag:
         assert result.tag_type is None
         assert result.remaining_text == text
 
+    @pytest.mark.parametrize(
+        ("comment", "name", "tag_type", "remaining", "bg"),
+        [
+            ("Level < 5 <Motor>", "Motor", "open", "Level < 5 ", None),
+            ("Level < 5 </Motor>", "Motor", "close", "Level < 5 ", None),
+            ("Level < 5 <Motor />", "Motor", "self-closing", "Level < 5 ", None),
+            ('Level < 5 <Motor bg="#FFCDD2">', "Motor", "open", "Level < 5 ", "#FFCDD2"),
+            ('Level < 5 <Motor bg="#FFCDD2" />', "Motor", "self-closing", "Level < 5 ", "#FFCDD2"),
+            ("a < b < c <Motor> after", "Motor", "open", "a < b < c  after", None),
+        ],
+    )
+    def test_less_than_in_text_before_tag(self, comment, name, tag_type, remaining, bg):
+        """A "<" in the text before a tag is text, not the start of the tag."""
+        result = parse_block_tag(comment)
+        assert result == BlockTag(name, tag_type, remaining, bg)
+        assert strip_block_tag(comment) == remaining
+
+    def test_less_than_without_tag_is_text(self):
+        text = "Level < 5 and Speed < 10"
+        assert parse_block_tag(text) == BlockTag(None, None, text, None)
+
 
 class TestHelperFunctions:
     """Tests for is_block_tag, get_block_type, extract_block_name, strip_block_tag."""
@@ -467,6 +488,22 @@ class TestComputeAllBlockRanges:
         assert len(ranges) == 1
         assert ranges[0].start_idx == 0
         assert ranges[0].end_idx == 0
+
+    def test_less_than_in_comment_text(self):
+        """A "<" in the text before a tag does not split or rename the block."""
+        rows = [
+            MockRow("Level < 5 <Motor>"),
+            MockRow("x"),
+            MockRow("a < b </Motor>"),
+            MockRow("q < 1 <Spare />"),
+        ]
+        ranges = compute_all_block_ranges(rows)
+        assert [(r.name, r.start_idx, r.end_idx) for r in ranges] == [
+            ("Motor", 0, 2),
+            ("Spare", 3, 3),
+        ]
+        assert find_paired_tag_index(rows, 0) == 2
+        assert find_paired_tag_index(rows, 2) == 0
 
     def test_multiple_blocks(self):
         rows = [

@@ -261,6 +261,10 @@ def _try_parse_tag_at(comment: str, start_pos: int) -> BlockTag | None:
     if not tag_content or not tag_content.strip():
         return None
 
+    # In "Level < 5 <Motor>" the first "<" is text. The tag starts at the last "<" before ">".
+    if "<" in tag_content:
+        return None
+
     # Calculate remaining text (text before + text after the tag)
     text_before = comment[:start_pos]
     text_after = comment[end + 1 :]
