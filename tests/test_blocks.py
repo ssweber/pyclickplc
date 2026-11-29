@@ -489,6 +489,22 @@ class TestComputeAllBlockRanges:
         assert ranges[0].start_idx == 0
         assert ranges[0].end_idx == 0
 
+    def test_less_than_in_comment_text(self):
+        """A "<" in the text before a tag does not split or rename the block."""
+        rows = [
+            MockRow("Level < 5 <Motor>"),
+            MockRow("x"),
+            MockRow("a < b </Motor>"),
+            MockRow("q < 1 <Spare />"),
+        ]
+        ranges = compute_all_block_ranges(rows)
+        assert [(r.name, r.start_idx, r.end_idx) for r in ranges] == [
+            ("Motor", 0, 2),
+            ("Spare", 3, 3),
+        ]
+        assert find_paired_tag_index(rows, 0) == 2
+        assert find_paired_tag_index(rows, 2) == 0
+
     def test_multiple_blocks(self):
         rows = [
             MockRow("<A>"),
