@@ -32,8 +32,8 @@ passed that commit, and nothing in the PR waits on Sam (his judgment, a CLICK ch
   judgment** on whether it is worth a fix.
 - `iter_address_slots` could take an optional `memory_type` filter. Add it only if pyrung asks. Needs
   **nothing**.
-- In `tests/test_addresses.py`, take the XD and YD count in `test_counts_match_banks` from `BANKS` in place
-  of the literal 10. Needs **nothing**.
+- In `tests/test_addresses.py`, take the XD and YD count in `test_counts_match_banks` from
+  `BANKS[...].display_max_addr` (8, plus XD0 and XD0u) in place of the literal 10. Needs **nothing**.
 
 ## Shelved
 
@@ -45,7 +45,7 @@ no question to Sam until Sam reviews the shelf.
 - The Project.ini readers and `write_plc_name` rest on rules that no one has tested in CLICK. The planner ruled on 2026-11-18 that they get no CLICK runs. Repro: each rule is named in a comment in `project.py`.
 - No one has tested how CLICK's nickname import reads a quoted 00h Text initial value. Repro: `write_csv` a TXT record whose initial value is `"\x00"`, which writes the cell `"\x00"` in quotes, then import the file in CLICK. An unmerged fix wrote 00h as an empty cell instead, because a CLICK PLC starts an empty Text address with 00h.
 - `validate_initial_value` accepts a Text value of `"\r"`, because a PLC loads it when the value is written straight into the project. `write_csv` refuses it, and `initial_value_warning` returns a warning for it. Repro: `validate_initial_value("\r", DataType.TXT)` returns `(True, "")`.
-- No one has tried a Y gap coil (a coil between two Y slots that no address names) of slots 3 to 7 on a PLC. Only slots 1, 2 and 8 were tried. `ClickServer` stores an FC05 write there and returns it on FC01. Repro: FC05 then FC01 at coil 8304 on a CLICK PLC.
+- No one has tried the Y gap coils of slots 3 to 7 on a PLC. A gap coil is a coil between two slots that no address names. Only slots 1, 2 and 8 were tried. `ClickServer` stores an FC05 write there and returns it on FC01. Repro: FC05 then FC01 at coil 8304 on a CLICK PLC.
 - No one has tried an FC02 read of a Y gap coil on a PLC. `ClickServer` returns the stored value. Repro: FC05 at coil 8240, then FC02 at 8240, on a CLICK PLC.
 - No one has tried an X gap coil of slots 2 to 8 on a PLC. Only slot 1 was tried. `ClickServer` stores the write. Repro: FC05 then FC01 at coil 80 on a CLICK PLC.
 - No one has tried FC15 of more than one coil to T or CT on a PLC. `ClickServer` stores every coil. Repro: FC15 of two coils at T1 (coil 45056), then FC01, on a CLICK PLC.
