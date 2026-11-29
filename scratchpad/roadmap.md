@@ -18,8 +18,8 @@ passed that commit, and nothing in the PR waits on Sam (his judgment, a CLICK ch
   the name (`[Sec20]` or `[PLCName]`) has no name key and its next line is indented. The function adds the
   key above that line, the line then reads as part of the name, and the read-back check fails. The message
   should say what is wrong. Needs **nothing**.
-- Add two steps to the Gate section of `.claude/bob/profile.md`, so that the failures are caught before the
-  PR is opened. Run the socket and timing tests in a Linux container, because Linux sizes loopback buffers
+- Add two steps to the Gate section of `.claude/bob/profile.md`, so that a socket test that fails only on
+  Linux, or a leaked socket, shows up before the PR is opened. Run the socket and timing tests in a Linux container, because Linux sizes loopback buffers
   differently from Windows. Check for ResourceWarning by the warnings count in the pytest summary or with a
   gc at each teardown, because `-W error::ResourceWarning` misses a warning raised in `__del__`. Also wrap
   `profile.md` line 52, which is 115 columns. Needs **nothing**.
@@ -44,14 +44,15 @@ no question to Sam until Sam reviews the shelf.
 - The Project.ini readers and `write_plc_name` rest on rules that no one has tested in CLICK. The planner ruled on 2026-11-18 that they get no CLICK runs. Repro: each rule is named in a comment in `project.py`.
 - No one has tested how CLICK's nickname import reads a quoted 00h Text initial value. Repro: `write_csv` a TXT record whose initial value is `"\x00"`, which writes the cell `"\x00"` in quotes, then import the file in CLICK. An unmerged fix wrote 00h as an empty cell instead, because a CLICK PLC starts an empty Text address with 00h.
 - `validate_initial_value` accepts a Text value of `"\r"`, because a PLC loads it when the value is written straight into the project. `write_csv` refuses it, and `initial_value_warning` returns a warning for it. Repro: `validate_initial_value("\r", DataType.TXT)` returns `(True, "")`.
-- No one has tried a Y gap coil of slots 3 to 7 on a PLC. Only slots 1, 2 and 8 were tried. `ClickServer` stores an FC05 write there and returns it on FC01. Repro: FC05 then FC01 at coil 8304 on a CLICK PLC.
+- No one has tried a Y gap coil (a coil between two Y slots that no address names) of slots 3 to 7 on a PLC. Only slots 1, 2 and 8 were tried. `ClickServer` stores an FC05 write there and returns it on FC01. Repro: FC05 then FC01 at coil 8304 on a CLICK PLC.
 - No one has tried an FC02 read of a Y gap coil on a PLC. `ClickServer` returns the stored value. Repro: FC05 at coil 8240, then FC02 at 8240, on a CLICK PLC.
 - No one has tried an X gap coil of slots 2 to 8 on a PLC. Only slot 1 was tried. `ClickServer` stores the write. Repro: FC05 then FC01 at coil 80 on a CLICK PLC.
 - No one has tried FC15 of more than one coil to T or CT on a PLC. `ClickServer` stores every coil. Repro: FC15 of two coils at T1 (coil 45056), then FC01, on a CLICK PLC.
 - Of the T and CT coils, only T1, T2, CT1 and CT2 were tried on a PLC. `ClickServer` stores a write to any of them. Repro: FC05 then FC01 at T3 (coil 45058) on a CLICK PLC.
-- `ClickServer` answers FC06 by echoing the request. No run could tell an echo from the value that a CLICK PLC read back, because both were the same. Repro: FC06 to a DS address that the PLC program overwrites each scan, then compare the reply with the request.
+- `ClickServer` answers FC06 by echoing the request. In every PLC run so far, the value that the PLC read back equalled the request, so the runs cannot tell an echo from a read-back. Repro: FC06 to a DS address that the PLC program overwrites each scan, then compare the reply with the request.
 - `ClickServer` answers FC05 by echoing the request, even when the provider stores a different value. That follows the Modbus spec, and no one has tried it on a PLC. Repro: FC05 to a C coil that the PLC program overwrites each scan, then compare the reply with the request.
-- `ClickServer` refuses a write past XD8 or YD8 (57362 and up, 57874 and up) with 02. No one has tried it on a PLC. Repro: FC06 at 57362 on a CLICK PLC.
+- `ClickServer` refuses a write at 57873 (one past YD8) or above with 02. A CLICK PLC was tried only with a read at 57873. Repro: FC06 at 57873 on a CLICK PLC.
+- `ClickServer` refuses a read at 57362 or above (past XD8) and at 57874 or above (past YD8) with 02. No one has tried these on a PLC. Repro: FC04 at 57362 and FC03 at 57874 on a CLICK PLC.
 - `ClickServer` answers exception 03 to a request that is too short for FC 1-6, 15 or 16. No one knows what a CLICK PLC answers. Repro: send an FC03 request that has a start address and no count.
 - `read_plc_data` expects 32 cells in the X1 and Y1 rows of a "Read Data from PLC" dump and 16 in each expansion row. Every dump that it was checked against came from a C2-03CPU. Repro: read a dump from another CPU model.
 - No one has tested whether `write_plc_name` fails at `os.replace` while CLICK holds its temporary Project.ini open. Repro: call `write_plc_name` on the temporary Project.ini of a project that is open in CLICK.
