@@ -13,6 +13,15 @@ branch_prefix = "bob/"                      # `worktree new NAME` makes branch b
 job_memory_mb = 4096                        # cap per run, all its processes; the suite needs little
 targeted_slots = 3                          # bounded runs at once; the rest wait
 targeted_wait = 1800                        # seconds a run waits for a slot, then exits 125
+# `run.py worktree new` runs this command in each new worktree, so that the worktree gets its
+# own .venv. `run.py worktree setup NAME` runs it again.
+worktree_setup = ["uv", "sync", "--locked", "--all-extras", "--dev"]
+# The runner refuses a bounded run that uses a worktree without a .venv. Otherwise uv could
+# run the tests in another checkout's environment, which holds that checkout's code. The
+# runner also clears UV_PROJECT_ENVIRONMENT for every bounded run and for the setup command,
+# for the same reason.
+worktree_requires = [".venv"]
+unset_env = ["UV_PROJECT_ENVIRONMENT"]
 
 [hook]
 # Bash commands that get a hard timeout and a named process group: they are rewritten to

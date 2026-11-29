@@ -15,7 +15,6 @@ This file holds the repo-specific settings that the bob plugin's skill and agent
 
 ## Environment (put in every builder and reviewer brief)
 
-- A new worktree needs `make install` once (`uv sync --locked --all-extras --dev`).
 - `make lint` edits files (codespell, ruff fix and format, ty). `make test` runs the full suite
   and takes about 15 s. `make docs-check` runs the strict docs build. Targeted pytest is fine.
 - Do not put multi-line content inline in a shell command (heredocs, `python -c`). Write a file
