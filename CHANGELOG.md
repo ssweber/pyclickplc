@@ -2,11 +2,13 @@
 
 <!-- Entries follow the CHANGELOG rule in the bob plugin's `writing` skill. -->
 
-## Unreleased
+## 0.13.1 - 2026-11-29
+
+A fix for block tags in comments that contain a `<`. Upgrade if a comment such as `Level < 5 <Motor>` gave you the wrong block name. Nothing else changes for a caller.
 
 ### Fixed
 
-- `parse_block_tag`, and the helpers that call it, now read the block tag in a comment that has a `<` before the tag. For `"Level < 5 <Motor>"`, `parse_block_tag` returns the name `"Motor"` and the remaining text `"Level < 5 "`. 0.13.0 returned the name `"5 <Motor"`.
+- `parse_block_tag`, `strip_block_tag`, `is_block_name_available`, `find_paired_tag_index` and `compute_all_block_ranges` now read the block tag in a comment that contains a `<` before the tag. For `"Level < 5 <Motor>"`, `parse_block_tag` returns the name `"Motor"` and the remaining text `"Level < 5 "`. 0.13.0 returned the name `"5 <Motor"`.
 
 ## 0.13.0 - 2026-11-28
 
