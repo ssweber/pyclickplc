@@ -6,7 +6,7 @@ jobs_dir = "../pyclickplc-wt/.bob/jobs"     # job notes; the read-only agents ma
 # At each `run.py worktree rm`, bob removes every job folder in which nothing has changed for
 # this many days. It keeps a folder that holds a file named KEEP, and the folder of a live
 # worktree. Put an empty KEEP in a folder that holds CLICK's answers, or that the roadmap, the
-# ecosystem plan or another repo cites by path.
+# ecosystem plan (`ssweber.github.io/plan`) or another repo cites by path.
 jobs_keep_days = 14
 base = "origin/main"                        # new worktrees start here, with no upstream
 branch_prefix = "bob/"                      # `worktree new NAME` makes branch bob/NAME
