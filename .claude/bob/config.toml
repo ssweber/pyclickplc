@@ -3,8 +3,10 @@
 worktree_root = "../pyclickplc-wt"          # `run.py worktree new NAME` -> ../pyclickplc-wt/NAME
 procs_dir = "../pyclickplc-wt/.bob/procs"   # one file per live bounded run, and the slot locks
 jobs_dir = "../pyclickplc-wt/.bob/jobs"     # job notes; the read-only agents may write here too
-# `run.py worktree rm` removes each job folder that has been quiet this many days, unless it
-# holds a file named KEEP. Put KEEP in a folder that a roadmap or the plan cites by path.
+# At each `run.py worktree rm`, bob removes every job folder in which nothing has changed for
+# this many days. It keeps a folder that holds a file named KEEP, and the folder of a live
+# worktree. Put an empty KEEP in a folder that holds CLICK's answers, or that the roadmap, the
+# ecosystem plan or another repo cites by path.
 jobs_keep_days = 14
 base = "origin/main"                        # new worktrees start here, with no upstream
 branch_prefix = "bob/"                      # `worktree new NAME` makes branch bob/NAME
