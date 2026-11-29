@@ -6,7 +6,7 @@
 
 ### Fixed
 
-- `parse_block_tag`, and the helpers that call it, now read the block tag in a comment that has a `<` before the tag. For `"Level < 5 <Motor>"` it returns the name `"Motor"` and the remaining text `"Level < 5 "`. 0.13.0 returned the name `"5 <Motor"`.
+- `parse_block_tag`, and the helpers that call it, now read the block tag in a comment that has a `<` before the tag. For `"Level < 5 <Motor>"`, `parse_block_tag` returns the name `"Motor"` and the remaining text `"Level < 5 "`. 0.13.0 returned the name `"5 <Motor"`.
 
 ## 0.13.0 - 2026-11-28
 
