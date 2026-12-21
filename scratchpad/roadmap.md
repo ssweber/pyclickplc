@@ -1,38 +1,7 @@
-# pyclickplc roadmap
+# Shelved CLICK cases
 
-What is still to do in this repo, in order. Work that crosses repos is in the ecosystem plan
-(`ssweber.github.io/plan/README.md`, "Who owns what" and "Order by repo"). This file links to it and does not repeat it.
-When an item lands, delete it.
-
-Each item says what it needs: **nothing** (code only), **CLICK software**, **a real PLC**, or **Sam's
-judgment**. Work that needs nothing is not queued behind work that needs Sam.
-
-Branches: feature and refactor branches go into an always-releasable `main`. Since 2026-11-15 the session pushes
-its branch and opens the PR. It squash-merges the PR when CI is green on the head commit, a fresh reviewer has
-passed that commit, and nothing in the PR waits on Sam (his judgment, a CLICK check, a real PLC). The release
-(tag and publish) stays Sam's.
-
-## Open
-
-- `write_plc_name` raises the bare `Cannot set the PLC name in {path}` when the section that should hold
-  the name (`[Sec20]` or `[PLCName]`) has no name key and its next line is indented. The function adds the
-  key above that line, the line then reads as part of the name, and the read-back check fails. The message
-  should say what is wrong. Needs **nothing**.
-- Add two steps to the Gate section of `.claude/bob/profile.md`, so that a socket test that fails only on
-  Linux, or a leaked socket, shows up before the PR is opened. Run the socket and timing tests in a Linux
-  container, because Linux sizes loopback buffers differently from Windows. Check for ResourceWarning by
-  the warnings count in the pytest summary or with a gc at each teardown, because
-  `-W error::ResourceWarning` misses a warning raised in `__del__`. Also wrap `profile.md` line 52, which
-  is 115 columns. Needs **nothing**.
-- Say in AGENTS.md why `.python-version` pins 3.13. Without it, uv builds a new worktree's venv on the
-  newest CPython installed, and on 3.15 `make docs-check` fails because pyyaml has no 3.15 wheel. Needs
-  **nothing**.
-- `iter_address_slots` could take an optional `memory_type` filter. Add it only if pyrung asks. Needs
-  **nothing**.
-- In `tests/test_addresses.py`, take the XD and YD count in `test_counts_match_banks` from
-  `BANKS[...].display_max_addr` (8, plus XD0 and XD0u) in place of the literal 10. Needs **nothing**.
-
-## Shelved
+[GitHub issues](https://github.com/ssweber/pyclickplc/issues) track current work.
+Keep the examples below for the next review of CLICK edge cases.
 
 Sam ruled on 2026-11-28 that a CLICK edge case is fixed now only if pyclickplc writes wrong output or
 crashes on an input that people actually write. When you are unsure, shelve it. Every other CLICK edge case

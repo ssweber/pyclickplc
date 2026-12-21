@@ -9,9 +9,13 @@ This file holds the repo-specific settings that the bob plugin's skill and agent
 - Worktrees `../pyclickplc-wt/<name>` on `bob/<name>` (`run.py worktree new <name>`).
 - Job notes (`<jobs>`, `jobs_dir` in config.toml): `../pyclickplc-wt/.bob/jobs/<name>/`
   (`BRIEF.md`, `HANDOFF.md`, `REVIEW.md`, `PR.md`) and `../pyclickplc-wt/.bob/jobs/<arc>/LEDGER.md`.
-- The plan of record is `scratchpad/roadmap.md`. Arc docs live under `<jobs>/<arc>/ARC.md`,
-  outside the repo. When an arc closes, move its open items into the roadmap. When an item
-  lands, delete it from the roadmap in the branch that lands it.
+- Keep the arc document in `<jobs>/<arc>/ARC.md` outside the repo.
+- GitHub issues track open work. Read the issue before starting. Search for an existing issue
+  before opening one. End each new issue with a check under "Done when". The pull request
+  that finishes the work says `Closes #N`.
+- Sam approved the first issue (#98) on 2026-12-21.
+- Keep the shelved CLICK cases in `scratchpad/roadmap.md` for reference. Check older reports
+  against current main before acting on them.
 
 ## Environment (put in every builder and reviewer brief)
 
@@ -27,10 +31,10 @@ commit. Afterwards the worktree must be clean, which means lint rewrote nothing.
 cheap, so builders run the whole gate. Read the gate's exit code directly, never through a pipe
 without `pipefail`.
 
-GitHub CI reruns lint and tests on Python 3.11-3.14 and builds the docs on every pull request.
-Its `ci` job passes only when all of those pass. `main` requires the docs `build`. Until Sam
-swaps the ruleset to `ci`, `main` also requires the four `build (ubuntu-latest, 3.x)` checks, so
-do not change the test matrix before then.
+The two required checks on `main` are `ci` and the docs `build`. The `ci` job requires the
+Ubuntu matrix in `.github/workflows/ci.yml` and the job with the minimum pymodbus version.
+For a socket change, check the pytest summary for ResourceWarning and review the Linux
+results. Loopback buffers can differ between Windows and Linux.
 
 ## Correctness contract (put in every builder and reviewer brief)
 
@@ -48,8 +52,8 @@ do not change the test matrix before then.
 - ClickNick, pyrung and laddercodec (checkouts beside this repo) consume this library. A change
   to a public name, an output byte or an exception is a change for them. The hand-back lists
   each one, and each gets a line under the CHANGELOG's "Breaking changes" heading (the
-  `writing` skill says how). Reviewers grep those repos' `src/` for the callers. Before a release, run their suites
-  against the branch. For ClickNick, run
+  `writing` skill says how). Reviewers grep those repos' `src/` for the callers. Before a
+  release, run their suites against the branch. For ClickNick, run
   `cd ../clicknick && uv run --no-sync --with-editable ../pyclickplc pytest -q`. For pyrung, the
   full suite takes over 25 minutes here, so run `tests/click` and its nickname, tag-map and
   data-dump tests with a timeout.
@@ -66,8 +70,8 @@ Ground truth is the files that CLICK Programming Software wrote (`tests/fixtures
 Project.ini samples) and the values that a real CLICK served over Modbus. Never edit one to fit
 the code. A fixture stays byte for byte as CLICK wrote it (`.gitattributes` keeps its line
 ends). Agents never touch Sam's real CLICK, his PLC programs or files on his Desktop. Ask Sam
-the questions that only CLICK can answer, batched. They wait in `scratchpad/roadmap.md`
-("Waiting on CLICK"). A pull request that depends on one stays open.
+the questions that only CLICK can answer in a batch. Record each blocking check on the
+issue it affects. A pull request that depends on one stays open.
 
 ## Models
 
