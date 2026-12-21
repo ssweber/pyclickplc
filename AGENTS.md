@@ -2,7 +2,13 @@
 
 `pyclickplc` is a shared library for AutomationDirect CLICK PLCs: bank definitions, address parsing, Modbus mapping, an async Modbus TCP client and server, and readers/writers for CLICK's files (nickname CSV, DataView CDV, PLC data dumps, Project.ini). ClickNick, pyrung and standalone tools consume it, so a change to output bytes or exceptions is a change for them.
 
+GitHub issues track current work. Read the issue with `gh issue view N`. The pull request that finishes it says `Closes #N`. The [shelved CLICK cases](scratchpad/roadmap.md) are for reference.
+
 ## Commands
+
+`.python-version` pins local worktrees to Python 3.13. The lockfile has no PyYAML wheel for
+CPython 3.15 on Windows. On that version the docs build may need a C compiler. CI selects
+its own Python versions.
 
 - **Install**: `uv sync --all-extras --dev`
 - **All (install + lint + test)**: `make`
@@ -53,7 +59,7 @@ Other modules and their internal imports:
 - Dataclasses are `frozen=True`, except the editing models `BlockRange`, `BlockTag`, `DataViewRecord` and `DataViewFile`.
 - Only `ClickClient` uses `pymodbus`, at `>=3.12,<4` (see `pyproject.toml`). `server.py` and `server_tui.py` import no pymodbus. `ClickServer` reads and answers Modbus TCP frames itself on asyncio, and `tests/test_server.py` checks the imports. CI also runs the suite on pymodbus 3.12.0, the lowest version that `pyproject.toml` allows.
 - Tests in `tests/` mirror source modules. pytest also collects from `src/` (`python_files = ["*.py"]`), and async tests need no decorator (`asyncio_mode = "auto"`).
-- src layout; Python 3.11+ (CI runs 3.11-3.14); ruff line length 100.
+- src layout; Python 3.11+ (see `.github/workflows/ci.yml` for the test matrix); ruff line length 100.
 
 ## Writing
 
