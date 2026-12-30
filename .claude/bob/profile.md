@@ -13,7 +13,6 @@ This file holds the repo-specific settings that the bob plugin's skill and agent
 - GitHub issues track open work. Read the issue before starting. Search for an existing issue
   before opening one. End each new issue with a check under "Done when". The pull request
   that finishes the work says `Closes #N`.
-- Sam approved the first issue (#98) on 2026-12-21.
 - Keep the shelved CLICK cases in `scratchpad/roadmap.md` for reference. Check older reports
   against current main before acting on them.
 
@@ -38,15 +37,10 @@ results. Loopback buffers can differ between Windows and Linux.
 
 ## Correctness contract (put in every builder and reviewer brief)
 
-- AGENTS.md is the contract. `parse_address` and `format_address_display` are the only way to
-  parse or format an address. `DataType` is the single source of truth for PLC types.
-  `ClickServer` runs on asyncio and imports no pymodbus. Only `ClickClient` uses pymodbus.
-  Keep the suite passing on the pymodbus floor (3.12.0).
-- What pyclickplc writes must match CLICK byte for byte (encoding, BOM, line ends, quoting).
-  Test it against a CLICK-written fixture. A reader and its writer agree, so a write followed by
-  a read gives back what was written. Where two paths do one job, they must agree. The client
-  and the server are two such paths. So are `parse_address` and any code that parses addresses
-  itself.
+- AGENTS.md is the contract.
+- A reader and its writer agree, so a write followed by a read gives back what was written.
+  Where two paths do one job, they must agree. The client and the server are two such paths. So
+  are `parse_address` and any code that parses addresses itself.
 - If a change alters what pyclickplc writes for CLICK, or how it reads a CLICK file, Sam must
   check it in CLICK. The hand-back and the pull request both say what to check.
 - ClickNick, pyrung and laddercodec (checkouts beside this repo) consume this library. A change
@@ -88,7 +82,7 @@ Run up to ~4 builders in parallel, and up to `targeted_slots` (3) bounded runs a
 
 The release is Sam's. Never tag, publish or run a docs deploy. A release is a small PR that
 dates the CHANGELOG's Unreleased section. After Sam publishes it, `publish.yml` uploads to PyPI
-and starts the docs deploy.
+and starts the docs deploy. After a release, check that the docs run succeeded.
 
 ## Gotcha
 
