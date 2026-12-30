@@ -13,6 +13,7 @@ This file holds the repo-specific settings that the bob plugin's skill and agent
 - GitHub issues track open work. Read the issue before starting. Search for an existing issue
   before opening one. End each new issue with a check under "Done when". The pull request
   that finishes the work says `Closes #N`.
+- Sam approved the first issue (#98) on 2026-12-21.
 - Keep the shelved CLICK cases in `scratchpad/roadmap.md` for reference. Check older reports
   against current main before acting on them.
 
