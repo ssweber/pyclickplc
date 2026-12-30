@@ -63,7 +63,7 @@ The [quickstart](https://pyrung.com/pyclickplc/getting-started/quickstart/) uses
 ```bash
 uv sync --all-extras --dev    # Install dependencies
 make test                     # Run tests (uv run pytest)
-make lint                     # Lint (codespell, ruff, ty)
+make lint                     # Lint (ruff, ty)
 make docs-build               # Build docs (zensical + mkdocstrings)
 make docs-serve               # Serve docs locally
 make                          # Install, lint and test
